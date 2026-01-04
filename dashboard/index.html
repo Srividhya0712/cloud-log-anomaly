@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Log Anomaly Detection System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f172a;
+            --bg-card: #111827;
+            --accent: #06b6d4;
+            --accent-dim: rgba(6, 182, 212, 0.2);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #334155;
+        }
+
+        html,
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-rows: 50px 1fr;
+            height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e293b, #111827);
+            border-bottom: 1px solid var(--border);
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .header .subtitle {
+            font-size: 0.7rem;
+            color: var(--accent);
+        }
+
+        .header-center {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .header-right {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .time-badge {
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            overflow: hidden;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border);
+        }
+
+        /* Top Row - Metrics */
+        .metrics-row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 0.15rem 0;
+        }
+
+        .metric-value .unit {
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        .metric-sub {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+        }
+
+        .detector-active {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-dim);
+        }
+
+        .detector-name {
+            color: var(--accent);
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        /* Charts Row */
+        .charts-row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+
+        .chart-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .chart-container {
+            height: 80px;
+        }
+
+        /* Decision Section */
+        .decision-section {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr 1fr;
+            gap: 0.5rem;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .input-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.3rem 0.5rem;
+            background: #1e293b;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            margin-bottom: 0.25rem;
+            border: 1px solid transparent;
+        }
+
+        .input-item.active {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .input-value.high {
+            color: var(--danger);
+        }
+
+        .input-value.low {
+            color: var(--success);
+        }
+
+        .decision-flow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            background: #1e293b;
+            border-radius: 4px;
+            padding: 0.5rem;
+        }
+
+        .flow-step {
+            font-size: 0.65rem;
+            padding: 0.25rem 0.5rem;
+            background: var(--bg-card);
+            border-radius: 4px;
+        }
+
+        .flow-step.selected {
+            background: var(--accent-dim);
+            border: 1px solid var(--accent);
+        }
+
+        .flow-arrow {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .decision-rule {
+            font-size: 0.6rem;
+            color: var(--accent);
+            background: var(--accent-dim);
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+        }
+
+        .timeline-item {
+            font-size: 0.6rem;
+            padding: 0.2rem 0.4rem;
+            border-left: 2px solid var(--border);
+            margin-bottom: 0.15rem;
+        }
+
+        .timeline-item.current {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        /* Table Section */
+        .table-section {
+            max-height: 100%;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.65rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.3rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 0.55rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.3rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .severity-badge {
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.55rem;
+            font-weight: 600;
+        }
+
+        .severity-high {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .severity-medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        /* Cost Section */
+        .cost-section {
+            display: grid;
+            grid-template-columns: 140px 1fr;
+            gap: 0.5rem;
+        }
+
+        .donut-container {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .donut-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .donut-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        .donut-label {
+            font-size: 0.5rem;
+            color: var(--text-muted);
+        }
+
+        .comparison-item {
+            margin-bottom: 0.4rem;
+        }
+
+        .comparison-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.6rem;
+            margin-bottom: 0.15rem;
+        }
+
+        .comparison-bar {
+            height: 14px;
+            background: #1e293b;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .comparison-fill {
+            height: 100%;
+            font-size: 0.55rem;
+            color: white;
+            padding-left: 0.3rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .fill-static {
+            background: var(--accent);
+        }
+
+        .fill-ml {
+            background: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>Cloud Log Anomaly Detection System</h1>
+                <div class="subtitle">Dynamic Detector Switching</div>
+            </div>
+            <div class="header-center">
+                <div class="status-indicator"><span class="pulse-dot"></span> Kafka Connected</div>
+                <div class="status-indicator">📄 Source: HDFS</div>
+            </div>
+            <div class="header-right">
+                <span class="time-badge">Last 60s</span>
+                <span>Auto-refresh: ON</span>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Metrics Row -->
+            <div class="metrics-row">
+                <div class="card">
+                    <div class="metric-label">Logs/Second</div>
+                    <div class="metric-value">127 <span class="unit">/sec</span></div>
+                    <div class="metric-sub">↑ 12% from last min</div>
+                </div>
+                <div class="card">
+                    <div class="metric-label">Templates</div>
+                    <div class="metric-value">23</div>
+                    <div class="metric-sub">Medium diversity</div>
+                </div>
+                <div class="card">
+                    <div class="metric-label">Drift</div>
+                    <div class="metric-value" style="color: var(--warning);">Low</div>
+                    <div class="metric-sub">Stability: 94%</div>
+                </div>
+                <div class="card">
+                    <div class="metric-label">Anomalies</div>
+                    <div class="metric-value" style="color: var(--danger);">12</div>
+                    <div class="metric-sub">High: 8 | Med: 4</div>
+                </div>
+                <div class="card detector-active">
+                    <div class="metric-label">Active Detector</div>
+                    <div class="detector-name">🧠 Static</div>
+                    <div class="metric-sub">Error keywords detected</div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <div class="card">
+                    <div class="chart-title">Log Volume</div>
+                    <div class="chart-container"><canvas id="volumeChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="chart-title">Template Frequency</div>
+                    <div class="chart-container"><canvas id="templateChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="chart-title">Anomaly Score</div>
+                    <div class="chart-container"><canvas id="anomalyChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Decision Engine -->
+            <div class="card decision-section">
+                <div>
+                    <div class="section-title">⚡ Decision Inputs</div>
+                    <div class="input-item active"><span>Log Volume</span><span class="input-value high">High</span>
+                    </div>
+                    <div class="input-item"><span>Template Diversity</span><span class="input-value">Medium</span></div>
+                    <div class="input-item"><span>Drift Detected</span><span class="input-value low">No</span></div>
+                    <div class="input-item active"><span>Error Keywords</span><span class="input-value high">Yes</span>
+                    </div>
+                </div>
+                <div class="decision-flow">
+                    <div class="flow-step">📊 Analyze Inputs</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-step">🔀 Decision Engine</div>
+                    <div class="flow-arrow">↓</div>
+                    <div class="flow-step selected">✓ Static Selected</div>
+                    <div class="decision-rule">"Error keywords → Static"</div>
+                </div>
+                <div>
+                    <div class="section-title">📅 Timeline</div>
+                    <div class="timeline-item current">06:31 - Static</div>
+                    <div class="timeline-item">06:28 - Adaptive</div>
+                    <div class="timeline-item">06:25 - LSTM</div>
+                    <div class="timeline-item">06:22 - Static</div>
+                </div>
+            </div>
+
+            <!-- Anomaly Table -->
+            <div class="card table-section">
+                <div class="section-title">🚨 Recent Anomalies</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Log</th>
+                            <th>Detector</th>
+                            <th>Severity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>06:31:42</td>
+                            <td>ERROR: Connection timeout...</td>
+                            <td>Static</td>
+                            <td><span class="severity-badge severity-high">High</span></td>
+                        </tr>
+                        <tr>
+                            <td>06:31:38</td>
+                            <td>FATAL: Out of memory...</td>
+                            <td>Static</td>
+                            <td><span class="severity-badge severity-high">High</span></td>
+                        </tr>
+                        <tr>
+                            <td>06:31:33</td>
+                            <td>Unusual pattern detected...</td>
+                            <td>LSTM</td>
+                            <td><span class="severity-badge severity-medium">Med</span></td>
+                        </tr>
+                        <tr>
+                            <td>06:31:28</td>
+                            <td>Statistical deviation...</td>
+                            <td>Adaptive</td>
+                            <td><span class="severity-badge severity-medium">Med</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Cost Section -->
+            <div class="card cost-section" style="grid-column: 1 / -1;">
+                <div>
+                    <div class="section-title">📊 Detector Usage</div>
+                    <div class="donut-container">
+                        <canvas id="usageDonut"></canvas>
+                        <div class="donut-center">
+                            <div class="donut-value">94%</div>
+                            <div class="donut-label">ML Avoided</div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="section-title">🎯 Cost Efficiency: Dynamic vs Single</div>
+                    <div class="comparison-item">
+                        <div class="comparison-label"><span>Dynamic Switching</span><span
+                                style="color: var(--success);">94% ML avoided</span></div>
+                        <div class="comparison-bar">
+                            <div class="comparison-fill fill-static" style="width: 50%;">Static 50%</div>
+                        </div>
+                    </div>
+                    <div class="comparison-item">
+                        <div class="comparison-label"><span>ML-Only</span><span style="color: var(--danger);">100% ML
+                                (expensive)</span></div>
+                        <div class="comparison-bar">
+                            <div class="comparison-fill fill-ml" style="width: 100%;">ML 100%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.borderColor = '#334155';
+        const labels = ['06:25', '06:26', '06:27', '06:28', '06:29', '06:30', '06:31'];
+        const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } };
+
+        new Chart(document.getElementById('volumeChart'), {
+            type: 'line',
+            data: { labels, datasets: [{ data: [85, 92, 118, 95, 127, 145, 127], borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', fill: true, tension: 0.4, pointRadius: 2 }] },
+            options: opts
+        });
+
+        new Chart(document.getElementById('templateChart'), {
+            type: 'line',
+            data: {
+                labels, datasets: [
+                    { data: [45, 42, 48, 50, 47, 52, 49], borderColor: '#06b6d4', tension: 0.4, pointRadius: 1 },
+                    { data: [22, 25, 21, 28, 24, 26, 23], borderColor: '#10b981', tension: 0.4, pointRadius: 1 }
+                ]
+            },
+            options: opts
+        });
+
+        new Chart(document.getElementById('anomalyChart'), {
+            type: 'line',
+            data: { labels, datasets: [{ data: [0.2, 0.15, 0.8, 0.25, 0.3, 0.9, 0.4], borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true, tension: 0.4, pointRadius: (ctx) => ctx.raw > 0.7 ? 4 : 2 }] },
+            options: opts
+        });
+
+        new Chart(document.getElementById('usageDonut'), {
+            type: 'doughnut',
+            data: { labels: ['Static', 'Adaptive', 'ML'], datasets: [{ data: [50, 44, 6], backgroundColor: ['#06b6d4', '#f59e0b', '#ef4444'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false } } }
+        });
+    </script>
+</body>
+
+</html>

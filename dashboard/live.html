@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Anomaly Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #121829;
+            --bg-card: #1a2235;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: #2d3748;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* Hero Metrics */
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .metric-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .metric-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            height: 250px;
+        }
+
+        /* Anomalies Table */
+        .table-section {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        tr:hover {
+            background: var(--bg-secondary);
+        }
+
+        .severity-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .severity-high {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .severity-medium {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .detector-badge {
+            padding: 0.25rem 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Colors */
+        .text-success {
+            color: var(--success);
+        }
+
+        .text-danger {
+            color: var(--danger);
+        }
+
+        .text-warning {
+            color: var(--warning);
+        }
+
+        .text-info {
+            color: var(--accent);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <span class="logo">🛡️</span>
+                Log Anomaly Detection
+            </h1>
+            <div class="status-badge">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+
+        <!-- Hero Metrics -->
+        <div class="hero-grid">
+            <div class="metric-card">
+                <div class="metric-label">
+                    <span class="metric-icon">⚡</span>
+                    Processing Speed
+                </div>
+                <div class="metric-value text-info">
+                    <span id="logsPerSec">0</span><span style="font-size: 1.5rem; font-weight: 400;">/sec</span>
+                </div>
+                <div class="metric-subtitle">Real-time log throughput</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">
+                    <span class="metric-icon">🚨</span>
+                    Anomalies Detected
+                </div>
+                <div class="metric-value text-danger" id="anomalyCount">0</div>
+                <div class="metric-subtitle" id="anomalyBreakdown">High: 0 | Medium: 0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">
+                    <span class="metric-icon">📊</span>
+                    Pattern Diversity
+                </div>
+                <div class="metric-value text-success" id="templateCount">0</div>
+                <div class="metric-subtitle">Unique log templates</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">
+                    <span class="metric-icon">🧠</span>
+                    Active Detector
+                </div>
+                <div class="metric-value text-info" style="font-size: 2rem;" id="detectorName">Static</div>
+                <div class="metric-subtitle" id="detectorReason">Waiting for logs...</div>
+            </div>
+        </div>
+
+        <!-- Live Feed Section -->
+        <div class="live-feed-grid"
+            style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 3rem;">
+            <!-- Current Log Box -->
+            <div class="live-box"
+                style="background: var(--bg-card); padding: 1.5rem; border-radius: 12px; border: 2px solid var(--accent); position: relative; overflow: hidden;">
+                <div
+                    style="position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--accent), transparent); animation: slideIn 1.5s infinite;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    <span style="font-size: 1.5rem;">📝</span>
+                    <h3 style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">Current Log</h3>
+                    <span
+                        style="margin-left: auto; font-size: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em;">LIVE</span>
+                </div>
+                <div id="currentLog"
+                    style="font-family: 'Courier New', monospace; font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; padding: 1rem; background: var(--bg-secondary); border-radius: 6px; min-height: 80px; max-height: 120px; overflow-y: auto;">
+                    Waiting for logs...
+                </div>
+                <div style="margin-top: 0.75rem; font-size: 0.75rem; color: var(--text-secondary);">
+                    Template: <span id="currentTemplate" style="color: var(--accent); font-weight: 500;">N/A</span>
+                </div>
+            </div>
+
+            <!-- Detector Logic Box -->
+            <div class="live-box"
+                style="background: var(--bg-card); padding: 1.5rem; border-radius: 12px; border: 2px solid var(--warning); position: relative;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    <span style="font-size: 1.5rem;">🎯</span>
+                    <h3 style="font-size: 1rem; font-weight: 600; color: var(--text-primary);">Detector Logic</h3>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem;">SELECTED:
+                    </div>
+                    <div id="selectedDetector" style="font-size: 1.5rem; font-weight: 700; color: var(--warning);">
+                        Static</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem;">REASON:</div>
+                    <div id="detectorLogic"
+                        style="font-size: 0.875rem; color: var(--text-primary); line-height: 1.5; padding: 0.75rem; background: var(--bg-secondary); border-radius: 6px; border-left: 3px solid var(--warning);">
+                        Waiting for analysis...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-section">
+            <h2 class="section-title">Live Analytics</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">Log Volume Over Time</div>
+                    <div class="chart-container">
+                        <canvas id="volumeChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-title">Anomaly Detection Rate</div>
+                    <div class="chart-container">
+                        <canvas id="anomalyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-title">Detector Usage Distribution</div>
+                    <div class="chart-container">
+                        <canvas id="detectorChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Anomalies -->
+        <div class="table-section">
+            <h2 class="section-title">Recent Anomalies</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Log Message</th>
+                        <th>Detector</th>
+                        <th>Severity</th>
+                    </tr>
+                </thead>
+                <tbody id="anomalyTable">
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            Waiting for anomalies...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        const socket = io();
+
+        socket.on('connect', () => {
+            document.getElementById('statusDot').style.background = 'var(--success)';
+            document.getElementById('statusText').textContent = 'Connected';
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('statusDot').style.background = 'var(--danger)';
+            document.getElementById('statusDot').style.animation = 'none';
+            document.getElementById('statusText').textContent = 'Disconnected';
+        });
+
+        // Initialize charts
+        const volumeChart = new Chart(document.getElementById('volumeChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Logs/sec',
+                    data: [],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#2d3748' } },
+                    x: { display: false }
+                }
+            }
+        });
+
+        const anomalyChart = new Chart(document.getElementById('anomalyChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Anomaly Score',
+                    data: [],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#2d3748' } },
+                    x: { display: false }
+                }
+            }
+        });
+
+        const detectorChart = new Chart(document.getElementById('detectorChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Static', 'Adaptive', 'ML'],
+                datasets: [{
+                    data: [1, 1, 1],
+                    backgroundColor: ['#3b82f6', '#f59e0b', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#94a3b8', padding: 15 }
+                    }
+                }
+            }
+        });
+
+        // Update dashboard
+        socket.on('update', (data) => {
+            // Update hero metrics
+            document.getElementById('logsPerSec').textContent = data.logs_per_sec;
+            document.getElementById('anomalyCount').textContent = data.anomalies;
+            document.getElementById('anomalyBreakdown').textContent = `High: ${data.high} | Medium: ${data.medium}`;
+            document.getElementById('templateCount').textContent = data.templates;
+            document.getElementById('detectorName').textContent = data.active_detector;
+            document.getElementById('detectorReason').textContent = data.detector_reason;
+
+            // Update live log and detector logic boxes
+            if (data.recent_anomalies && data.recent_anomalies.length > 0) {
+                const latest = data.recent_anomalies[0];
+                document.getElementById('currentLog').textContent = latest.log || 'Processing...';
+                document.getElementById('currentTemplate').textContent = `Template #${data.templates}`;
+            }
+
+            document.getElementById('selectedDetector').textContent = data.active_detector;
+            document.getElementById('detectorLogic').textContent = data.detector_reason;
+
+            // Update volume chart
+            if (data.volume_history.length > 0) {
+                volumeChart.data.labels = data.volume_history.map((_, i) => i);
+                volumeChart.data.datasets[0].data = data.volume_history;
+                volumeChart.update('none');
+            }
+
+            // Update anomaly chart
+            if (data.anomaly_scores.length > 0) {
+                anomalyChart.data.labels = data.anomaly_scores.map((_, i) => i);
+                anomalyChart.data.datasets[0].data = data.anomaly_scores;
+                anomalyChart.update('none');
+            }
+
+            // Update detector chart
+            const usage = data.detector_usage;
+            detectorChart.data.datasets[0].data = [usage.Static || 0, usage.Adaptive || 0, usage.ML || 0];
+            detectorChart.update('none');
+
+            // Update anomalies table
+            const tableBody = document.getElementById('anomalyTable');
+            if (data.recent_anomalies.length > 0) {
+                tableBody.innerHTML = data.recent_anomalies.map(a => `
+                    <tr>
+                        <td><strong>${a.time}</strong></td>
+                        <td>${a.log}</td>
+                        <td><span class="detector-badge">${a.detector}</span></td>
+                        <td><span class="severity-badge severity-${a.severity}">${a.severity}</span></td>
+                    </tr>
+                `).join('');
+            }
+        });
+    </script>
+</body>
+
+</html>
