@@ -3,6 +3,7 @@ Static Rule-Based Detector
 
 Detects anomalies using predefined keyword patterns and rules.
 Fast, interpretable, and effective for known error patterns.
+
 """
 
 import os

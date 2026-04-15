@@ -1,0 +1,174 @@
+MAJOR PROJECT WORK (23MX41)
+December Month Progress Report
+TANCET GROUP STUDIES
+Project Guide: Dr. N. Geetha
+
+Name : Mohan Prasath S
+
+Roll No : 24MX115
+
+
+
+Project Initiation and Planning (Dec 10 - Dec 13, 2025)
+Stakeholder Consultation
+The project commenced with a formal briefing and meeting with the Project Guide, Dr. N. Geetha. Key administrative protocols were established, including the daily maintenance of a work diary, morning plan submissions, and evening status updates.
+Conceptualization
+The core idea focuses on developing a dedicated Tancet Website. Initial discussions led to the creation of a high-level API design and a strategic module execution plan. This phase ensured that the architectural requirements were aligned with the project goals before any development began.
+Design Documentation
+To visualize the system architecture, the following diagrams were drafted:
+User Flow Diagram: Mapping the journey of a user from landing to specific actions.
+Use Case Diagram: Identifying the interactions between actors (Users, Admins, Moderators) and the system.
+Abstract Submission: A formal project abstract and design abstract were completed and submitted for approval.
+
+
+
+Fig 1.1 Database table relationship diagram
+
+
+Fig 1.2 Use case diagram
+
+
+
+Fig 1.3 User flow diagram
+
+Database Architecture (Dec 14, 2025)
+The backend foundation was established by designing a robust relational schema. This involved drafting SQL Queries for 35 Table Models to ensure data integrity and scalability.
+Core Database Tables
+
+
+Database Implementation
+The schema was physically realized using phpMyAdmin. During this phase:
+Integrity Constraints (Primary/Foreign Keys) were applied.
+Uniqueness Constraints were set for sensitive data like emails and IDs.
+Dummy Data was inserted to facilitate the testing of upcoming API endpoints.
+
+Backend Development & Security (Dec 15 - Dec 16, 2025)
+Environment Setup
+The initial project environment for the backend was configured. This included initializing the repository, setting up the server structure, and submitting the System Requirement Specification (SRS) to the guide.
+
+Authentication & User Management
+The authentication module was prioritized to ensure secure access. Key API endpoints developed include:
+POST /login: Secure user authentication.
+POST /register: New user onboarding.
+POST /send-otp: Integration with TwoFactor OTP API for mobile verification.
+POST /refresh-token: Managing session persistence.
+GET /me: Fetching current user profile data.
+
+Administrative Modules
+A specialized Admin Suite was designed to manage the platform's content:
+User Control: CRUD operations for users, including the ability to ban/unban and update profiles.
+Data Portability: Implementation of bulk user imports and CSV exports for data analysis.
+
+
+Integration & Feature Expansion (Dec 17 - Dec 19, 2025)
+Payment Gateway Integration
+A significant portion of the development focused on the PhonePe Payment Gateway.
+Research: Exhaustive review of the PhonePe SDK documentation.
+Implementation: Developed a 4-step integration process:
+Package installation via private NPM repository.
+Class initialization using clientId and clientSecret.
+Initiating payment requests and handling redirect URLs.
+Status check implementation via getOrderStatus().
+
+
+Content Management System (CMS)
+The backend logic for the educational content was finalized, resulting in a total of 27 designed routes.
+CRUD Operations: Fully implemented for Exams, Questions, Topics, Subjects, and Sections.
+Code Structure: Adhered to a strict MVC (Model-View-Controller) pattern, ensuring clear separation between Validations, Controllers, and Routes.
+
+
+Interface Design
+Overview of the 35 tables created to support the Tancet platform.
+
+
+
+
+Successful testing of the /login and /register endpoints.
+
+
+
+
+
+Next Steps:
+Finalizing the Frontend integration with the 27 designed routes.
+Conducting end-to-end testing of the subscription and purchase flow.
+Preparing the project work report for submission before Jan 5th.
+
+Review Preparation & Admin Refinement (Dec 18 - Dec 19, 2025)
+Zeroth Review Documentation
+To align the project with academic milestones, a "Zeroth Review" presentation was developed. This comprehensive PPT serves as the project baseline and includes:
+Contextual Overviews: Detailed introductions, analysis of existing systems, and the proposed system architecture.
+Technical Specifications: A breakdown of core features, the technology stack utilized, and the relational database schema.
+Project Roadmap: A visualization of the user flow and a strategic timeline for remaining deliverables.
+
+Advanced Admin Capabilities
+The administration module was expanded to include complex business logic and entity management.
+Financial Routing: Completion of logic for purchase and subscription routes to manage revenue streams.
+Content Management: Fully integrated CRUD (Create, Update, Delete) functionality for the "Notes" and "Courses" modules, allowing administrators to manage educational assets dynamically.
+
+
+Frontend Architecture & User Onboarding (Dec 20 - Dec 21, 2025)
+Appointment Booking System
+A dedicated module was engineered to facilitate professional interactions within the platform. Key features include:
+Scheduling Logic: Functionality to book appointments, view available slots, and reschedule existing bookings.
+Monetization: Integrated "Pay for Appointment" features to streamline service-based transactions.
+
+Interface Foundations
+The frontend transition began with the initial project environment setup in React/Next.js.
+State Management: Developed custom hooks to interface with the backend APIs efficiently.
+Component Architecture: Created reusable UI components for standardized actions throughout the platform.
+Authentication Flow: Launched fully validated pages for Login, Registration, and "Forgot Password". These pages include "toast" notifications to provide real-time feedback on the success or failure of client requests.
+
+Performance Optimization & Enhanced UX (Dec 22 - Dec 27, 2025)
+Data Efficiency and Animations
+To ensure a high-performance administrative experience, several technical optimizations were implemented:
+Server-Side Rendering (SSR): Implemented SSR and GET request caching in Next.js for the Users page to reduce load times.
+Interactive UI: Integrated Framer Motion to provide fluid animations for UI components, enhancing the professional feel of the dashboard.
+Notification Systems: Integrated react-hot-toast for top-right popup status messages following administrative actions.
+
+Core Educational Pages
+Development focused on the primary user-facing directories:
+Directory Pages: Built and refined the /courses, /notes, and /mocktests pages.
+Data Prefetching: Utilized server-side prefetching to ensure data is ready before the page renders, minimizing layout shifts.
+Design Polish: Integrated shadcn/ui components (cards, batches, modals, sheets) and performed final color corrections for visual consistency.
+
+
+Student Dashboard & Final Review (Dec 28 - Dec 30, 2025)
+Student-Centric Features
+The student dashboard was finalized to prioritize academic progress:
+Subscription Management: Created a dedicated page for students to manage their active plans.
+Intelligent Practice: Developed a "Hit List" page where questions are sorted based on their frequency of occurrence in past exams. This allows students to focus their practice on the most critical and statistically significant questions.
+
+Project Status & Suggestions
+On December 29, 2025, a project demo was successfully conducted. Based on the session, suggestions were noted:
+Feature Addition: Integrate a library page featuring downloadable question papers in PDF format.
+Documentation: Begin the final one-month project report creation.
+
+Frontend Visuals
+
+Fig 8.1 Home page
+
+Fig 8.2 courses page
+
+
+Fig 8.3 Mock tests
+
+Fig 8.4 Library
+
+Fig 8.5 Student Dashboard
+
+Fig 8.6 Course Player page
+
+
+Fig 8.7 Student Profile page
+
+Fig 8.8 Admin Dashboard
+
+Fig 8.9 Exam Management
+
+
+Fig 8.10 Curriculum page
+
+Fig 8.11 Question Bank
+
+Fig 8.12 Subscription Management THANK YOU!

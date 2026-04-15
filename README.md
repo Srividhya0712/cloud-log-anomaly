@@ -71,6 +71,7 @@ cloud-log-anomaly/
 ├── parsing/              # Drain3 log parser
 ├── training/             # ML model training
 ├── loghub-master/        # Log datasets
+├── materials/            # Thesis, SRS, reference PDFs (not needed to run the app)
 └── config.py             # System configuration
 ```
 

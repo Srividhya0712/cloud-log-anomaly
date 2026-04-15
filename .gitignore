@@ -5,30 +5,21 @@ __pycache__/
 *.so
 .Python
 venv/
+.venv/
 env/
-ENV/
 
-# Kafka
+# Local / ephemeral (chapter generator intermediate)
+_ch3_doc.pkl
+
+# Kafka broker data (regenerated on run)
+data/kafka-logs/
+
+# Kafka distribution runtime logs (not the broker binary tree)
 kafka_2.13-3.8.1/logs/
-kafka_2.13-3.8.1/data/
-/tmp/
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
+# OS / editor
 .DS_Store
 Thumbs.db
-*.log
-
-# Project specific
-data/raw/*.log
-*.pyc
-combined_training.md
-
-# Keep but ignore large files
-# (Kafka binaries are needed, so we keep them)
+*.swp
+.idea/
+.vscode/
